@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Panel Bazaar BD</string>
+    <string name="default_notification_channel_id">pb_announcements</string>
+    <string name="channel_orders_name">Orders &amp; Key Delivery</string>
+    <string name="channel_orders_desc">Instant digital keys, credentials, and wallet top-up updates</string>
+    <string name="channel_announcements_name">Store Announcements</string>
+    <string name="channel_announcements_desc">Restock alerts, bundles, and new offers</string>
+    <string name="channel_urgent_name">Urgent Service Alerts</string>
+    <string name="channel_urgent_desc">Critical account and system maintenance alerts</string>
+    <string name="public_notification_title">Panel Bazaar BD</string>
+    <string name="public_notification_text">New account update — Unlock device to view details</string>
+</resources>

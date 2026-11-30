@@ -1,0 +1,35 @@
+{
+  "id": "/",
+  "name": "Panel Bazaar BD",
+  "short_name": "PanelBD",
+  "description": "প্রিমিয়াম ডিজিটাল প্যানেল ও লাইসেন্স কী স্টোর",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["shopping", "finance"],
+  "lang": "bn",
+  "dir": "ltr"
+}

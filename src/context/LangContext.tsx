@@ -1,0 +1,153 @@
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+
+export type Lang = 'bn' | 'en';
+
+type T = { [key: string]: string };
+
+export const BN: T = {
+  home: 'হোম',
+  funds: 'ফান্ড যোগ করুন',
+  orders: 'অর্ডার',
+  keys: 'আমার কী',
+  account: 'অ্যাকাউন্ট',
+  bundles: 'বান্ডেল',
+  stock_request: 'স্টক রিকোয়েস্ট',
+  login: 'লগ ইন',
+  register: 'নিবন্ধন',
+  logout: 'লগ আউট',
+  balance: 'ব্যালেন্স',
+  buy_now: 'এখনই কিনুন',
+  select_package: 'প্যাকেজ বেছে নিন',
+  purchase: 'ক্রয় করুন',
+  out_of_stock: 'স্টক নেই',
+  in_stock: 'স্টক আছে',
+  all: 'সব',
+  search: 'খুঁজুন',
+  description: 'বিবরণ',
+  promo_code: 'প্রোমো কোড',
+  apply: 'প্রয়োগ করুন',
+  copy_code: 'কোড কপি করুন',
+  copied: 'কপি হয়েছে',
+  purchase_complete: 'ক্রয় সম্পন্ন',
+  key_delivered: 'লাইসেন্স কী পাঠানো হয়েছে',
+  go_home: 'হোমে যান',
+  my_keys: 'আমার কী',
+  login_to_purchase: 'লগ ইন করুন',
+  add_funds: 'ফান্ড যোগ করুন',
+  insufficient: 'ব্যালেন্স কম',
+  instant_delivery: 'তাৎক্ষণিক ডেলিভারি',
+  genuine: 'আসল পণ্য',
+  wallet_payment: 'ওয়ালেট পেমেন্ট',
+  setup_video: 'সেটআপ ভিডিও',
+  watch_setup: 'সেটআপ দেখুন',
+  days: 'দিন',
+  day: 'দিন',
+  hours: 'ঘণ্টা',
+  hour: 'ঘণ্টা',
+  your_balance: 'ব্যালেন্স',
+  product_not_found: 'পণ্য পাওয়া যায়নি',
+  return_gallery: 'ফিরুন',
+  install_app: 'অ্যাপ ইনস্টল',
+  install_desc: 'হোম স্ক্রিন থেকে ব্যবহার করুন',
+  install_btn: 'ইনস্টল',
+  install_later: 'পরে',
+  notif_title: 'নোটিফিকেশন',
+  notif_desc: 'নতুন স্টক ও অফার',
+  notif_allow: 'চালু করুন',
+  trusted: 'বিশ্বস্ত',
+  no_packages: 'প্যাকেজ নেই',
+  loading: 'লোড হচ্ছে',
+  nothing_found: 'কিছু পাওয়া যায়নি',
+  reset_filters: 'রিসেট',
+  transactions: 'লেনদেন',
+  search_all: 'খুঁজুন',
+  maintenance: 'মেইনটেন্যান্স',
+  under_maintenance: 'মেইনটেন্যান্স চলছে',
+  maintenance_desc: 'এই আইটেমটি সাময়িকভাবে মেইনটেন্যান্সে আছে। এই মুহূর্তে ক্রয় বন্ধ রয়েছে।',
+  app_setup: 'অ্যাপ ও সেটআপ',
+  download_app: 'অ্যাপ ডাউনলোড',
+  resources: 'প্রয়োজনীয় রিসোর্স',
+};
+
+export const EN: T = {
+  home: 'Home',
+  funds: 'Add funds',
+  orders: 'Orders',
+  keys: 'My keys',
+  account: 'Account',
+  bundles: 'Bundles',
+  stock_request: 'Stock request',
+  login: 'Login',
+  register: 'Register',
+  logout: 'Log out',
+  balance: 'Balance',
+  buy_now: 'Buy now',
+  select_package: 'Select package',
+  purchase: 'Purchase',
+  out_of_stock: 'Out of stock',
+  in_stock: 'In stock',
+  all: 'All',
+  search: 'Search',
+  description: 'Details',
+  promo_code: 'Promo code',
+  apply: 'Apply',
+  copy_code: 'Copy code',
+  copied: 'Copied',
+  purchase_complete: 'Purchase complete',
+  key_delivered: 'License key delivered',
+  go_home: 'Home',
+  my_keys: 'My keys',
+  login_to_purchase: 'Sign in',
+  add_funds: 'Add funds',
+  insufficient: 'Low balance',
+  instant_delivery: 'Instant delivery',
+  genuine: 'Genuine keys',
+  wallet_payment: 'Wallet payment',
+  setup_video: 'Setup video',
+  watch_setup: 'Watch setup',
+  days: 'Days',
+  day: 'Day',
+  hours: 'Hours',
+  hour: 'Hour',
+  your_balance: 'Balance',
+  product_not_found: 'Product not found',
+  return_gallery: 'Back',
+  install_app: 'Install app',
+  install_desc: 'Quick access from home screen',
+  install_btn: 'Install',
+  install_later: 'Later',
+  notif_title: 'Notifications',
+  notif_desc: 'Restock and offer alerts',
+  notif_allow: 'Allow',
+  trusted: 'Trusted',
+  no_packages: 'No packages',
+  loading: 'Loading',
+  nothing_found: 'Nothing found',
+  reset_filters: 'Reset',
+  transactions: 'Ledger',
+  search_all: 'Search',
+  maintenance: 'Maintenance',
+  under_maintenance: 'Under Maintenance',
+  maintenance_desc: 'This item is temporarily under maintenance. Purchases are paused right now.',
+  app_setup: 'App & Setup',
+  download_app: 'Download App',
+  resources: 'Resources',
+};
+
+interface LangCtx { lang: Lang; t: T; toggle: () => void; }
+const LangContext = createContext<LangCtx>({ lang: 'bn', t: BN, toggle: () => {} });
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(() => {
+    try { return (localStorage.getItem('pb_lang') as Lang) || 'bn'; } catch { return 'bn'; }
+  });
+  const toggle = () => {
+    const next = lang === 'bn' ? 'en' : 'bn';
+    setLang(next);
+    try { localStorage.setItem('pb_lang', next); } catch {}
+  };
+  const t = lang === 'bn' ? BN : EN;
+  return <LangContext.Provider value={{ lang, t, toggle }}>{children}</LangContext.Provider>;
+}
+
+export function useLang() { return useContext(LangContext); }

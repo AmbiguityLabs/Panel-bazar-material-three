@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Legacy & Shared Brand Tokens -->
+    <color name="brand_accent">#10B981</color>
+    <color name="brand_accent_soft">#1F10B981</color>
+    <color name="brand_accent_stroke">#5910B981</color>
+    <color name="brand_bg">#050608</color>
+    <color name="brand_surface">#0C0E14</color>
+    <color name="brand_surface_elevated">#12151E</color>
+    <color name="brand_border">#222634</color>
+    <color name="brand_text">#F8FAFC</color>
+    <color name="brand_text_dim">#CBD5E1</color>
+    <color name="brand_text_mute">#94A3B8</color>
+    <color name="brand_warn">#F59E0B</color>
+    <color name="brand_danger">#EF4444</color>
+
+    <!-- Material 3 Dark Color Roles -->
+    <color name="m3_primary">#34D399</color>
+    <color name="m3_on_primary">#003824</color>
+    <color name="m3_primary_container">#064E3B</color>
+    <color name="m3_on_primary_container">#A7F3D0</color>
+
+    <color name="m3_secondary">#94B8A8</color>
+    <color name="m3_on_secondary">#10261E</color>
+    <color name="m3_secondary_container">#1E2E28</color>
+    <color name="m3_on_secondary_container">#CBE8D9</color>
+
+    <color name="m3_tertiary">#FBBF24</color>
+    <color name="m3_on_tertiary">#3F2700</color>
+    <color name="m3_tertiary_container">#3D2907</color>
+    <color name="m3_on_tertiary_container">#FDE68A</color>
+
+    <color name="m3_error">#F87171</color>
+    <color name="m3_on_error">#4A0E13</color>
+    <color name="m3_error_container">#451217</color>
+    <color name="m3_on_error_container">#FECACA</color>
+
+    <color name="m3_surface">#090B0E</color>
+    <color name="m3_surface_container_lowest">#050608</color>
+    <color name="m3_surface_container_low">#10141A</color>
+    <color name="m3_surface_container">#151A22</color>
+    <color name="m3_surface_container_high">#1C222C</color>
+    <color name="m3_surface_container_highest">#242B37</color>
+
+    <color name="m3_on_surface">#F1F5F9</color>
+    <color name="m3_on_surface_variant">#94A3B8</color>
+    <color name="m3_outline">#475569</color>
+    <color name="m3_outline_variant">#262F3D</color>
+</resources>

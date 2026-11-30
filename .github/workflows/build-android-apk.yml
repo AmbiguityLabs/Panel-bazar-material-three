@@ -1,0 +1,274 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'android-kotlin/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - '.github/workflows/build-android-apk.yml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      web_app_url:
+        description: 'Live Storefront HTTPS URL (overrides WEB_APP_URL secret)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Accept Android SDK licenses (SDK is preinstalled on ubuntu-latest)
+        shell: bash
+        run: |
+          yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Set up Node.js (for bundling the web app into the APK)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build web app and bundle it into the APK (no hosting needed)
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add repository secrets VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (anon/public key only, never service_role)."
+            exit 1
+          fi
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npx vite build
+          rm -rf dist/assets/aistudio
+          rm -rf android-kotlin/app/src/main/assets
+          mkdir -p android-kotlin/app/src/main/assets
+          cp -r dist/. android-kotlin/app/src/main/assets/
+          ls -lh android-kotlin/app/src/main/assets
+
+      - name: Apply Custom Launcher Icon from Supabase DB (if configured)
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import base64, io, json, os, urllib.request
+
+          supa_url = os.environ.get("VITE_SUPABASE_URL", "").rstrip("/")
+          anon_key = os.environ.get("VITE_SUPABASE_ANON_KEY", "")
+          if not supa_url or not anon_key:
+            print("Supabase env missing; keeping default vector launcher icon.")
+            raise SystemExit(0)
+
+          req = urllib.request.Request(
+            f"{supa_url}/rest/v1/site_settings?select=*",
+            headers={
+              "apikey": anon_key,
+              "Authorization": f"Bearer {anon_key}",
+            },
+          )
+          try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+              rows = json.loads(resp.read().decode("utf-8"))
+          except Exception as exc:
+            print(f"Could not fetch site_settings: {exc}")
+            raise SystemExit(0)
+
+          icon_url = ""
+          if isinstance(rows, list) and rows:
+            if "site_name" in rows[0]:
+              icon_url = str(rows[0].get("launcher_icon_url") or "").strip()
+            else:
+              for row in rows:
+                if row.get("key") == "launcher_icon_url":
+                  icon_url = str(row.get("value") or "").strip()
+                  break
+
+          if not icon_url:
+            print("No custom launcher_icon_url set; keeping adaptive vector icon.")
+            raise SystemExit(0)
+
+          try:
+            from PIL import Image, ImageDraw
+          except Exception:
+            os.system("pip3 install -q pillow")
+            from PIL import Image, ImageDraw
+
+          raw_bytes = None
+          if icon_url.startswith("data:image/") and ";base64," in icon_url:
+            raw_bytes = base64.b64decode(icon_url.split(";base64,", 1)[1])
+          elif icon_url.startswith("https://"):
+            with urllib.request.urlopen(icon_url, timeout=15) as img_resp:
+              raw_bytes = img_resp.read()
+
+          if not raw_bytes:
+            print("Unsupported launcher_icon_url format; skipping.")
+            raise SystemExit(0)
+
+          src = Image.open(io.BytesIO(raw_bytes)).convert("RGBA")
+          res_root = "android-kotlin/app/src/main/res"
+          sizes = {
+            "mipmap-mdpi": 48,
+            "mipmap-hdpi": 72,
+            "mipmap-xhdpi": 96,
+            "mipmap-xxhdpi": 144,
+            "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, px in sizes.items():
+            out_dir = os.path.join(res_root, folder)
+            os.makedirs(out_dir, exist_ok=True)
+            sq = src.resize((px, px), Image.Resampling.LANCZOS)
+            sq.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+
+            mask = Image.new("L", (px, px), 0)
+            draw = ImageDraw.Draw(mask)
+            draw.ellipse((0, 0, px - 1, px - 1), fill=255)
+            rnd = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+            rnd.paste(sq, (0, 0), mask)
+            rnd.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+          for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            xml_path = os.path.join(res_root, "mipmap-anydpi-v26", xml_name)
+            if os.path.exists(xml_path):
+              os.remove(xml_path)
+
+          print("Applied custom DB launcher_icon_url to Android mipmap PNG icons.")
+          PY
+
+      - name: Decode google-services.json (for Firebase FCM Push)
+        if: ${{ env.HAS_GOOGLE_SERVICES == 'true' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > android-kotlin/app/google-services.json
+
+      - name: Decode persistent release keystore
+        id: keystore
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android-kotlin/release.jks
+          echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK (fallback when no release keystore is configured)
+        if: ${{ env.HAS_KEYSTORE != 'true' }}
+        working-directory: android-kotlin
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          WEB_APP_URL: ${{ github.event.inputs.web_app_url || secrets.WEB_APP_URL }}
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle-debug.log"
+
+      - name: Build Signed Release APK (in-place upgrade compatible)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        working-directory: android-kotlin
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          WEB_APP_URL: ${{ github.event.inputs.web_app_url || secrets.WEB_APP_URL }}
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android-kotlin/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle-release.log"
+
+      - name: Summarize build errors
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          for f in "$RUNNER_TEMP"/gradle-*.log; do
+            [ -f "$f" ] || continue
+            msg=$(grep -E "^e: |What went wrong|Execution failed|error:|Caused by|FAILED" -A2 "$f" | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] && echo "::error title=$(basename "$f")::$msg"
+          done
+
+      - name: Prepare Release APK & OTA Update Manifest
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        shell: bash
+        run: |
+          cp android-kotlin/app/build/outputs/apk/release/app-release.apk android-kotlin/panel-bazaar-release.apk
+          cat <<EOF > android-kotlin/update-manifest.json
+          {
+            "versionCode": ${{ github.run_number }},
+            "versionName": "1.0.${{ github.run_number }}",
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/latest-apk/panel-bazaar-release.apk",
+            "changelog": "Panel Bazaar BD v1.0.${{ github.run_number }} — performance, stability & in-app update improvements."
+          }
+          EOF
+          ls -lh android-kotlin/panel-bazaar-release.apk android-kotlin/update-manifest.json
+
+      - name: Upload Debug APK Artifact
+        if: ${{ env.HAS_KEYSTORE != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-bazaar-debug-apk
+          path: android-kotlin/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Release APK Artifact
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-bazaar-release-apk
+          path: android-kotlin/panel-bazaar-release.apk
+          if-no-files-found: error
+
+      - name: Publish Live OTA Update Release (latest-apk)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Panel Bazaar BD v1.0.${{ github.run_number }} (Latest)
+          body: |
+            Latest signed release build (`v1.0.${{ github.run_number }}`, Build `${{ github.run_number }}`).
+            Supports seamless in-app OTA updates without losing login or data.
+          draft: false
+          prerelease: false
+          files: |
+            android-kotlin/panel-bazaar-release.apk
+            android-kotlin/update-manifest.json
+
+      - name: Publish Versioned GitHub Release on version tag
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE == 'true' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            android-kotlin/panel-bazaar-release.apk
+            android-kotlin/update-manifest.json
+          generate_release_notes: true

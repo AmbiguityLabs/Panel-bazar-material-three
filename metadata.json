@@ -1,0 +1,6 @@
+{
+  "name": "Panel Bazaar BD",
+  "description": "Panel Bazaar BD — প্রিমিয়াম স্ট্রিমিং প্যানেল ও ডিজিটাল কী। তাৎক্ষণিক ডেলিভারি।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
