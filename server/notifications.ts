@@ -60,6 +60,7 @@ interface FcmCredentials {
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const STORE_PATH = path.resolve(DATA_DIR, 'notification-devices.json');
+const VAPID_CACHE_PATH = path.resolve(DATA_DIR, 'vapid-keys.json');
 const MAX_LOGS = 25;
 
 let cachedFcmToken: { accessToken: string; expiresAtMs: number; cacheKey: string } | null = null;
@@ -167,6 +168,39 @@ export function getFcmCredentials(): FcmCredentials | null {
   return null;
 }
 
+function loadOrCreateLocalVapidKeys(): { publicKey: string; privateKey: string } {
+  if (ephemeralVapidKeys) return ephemeralVapidKeys;
+  try {
+    if (VAPID_CACHE_PATH.startsWith(DATA_DIR + path.sep) && fs.existsSync(VAPID_CACHE_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(VAPID_CACHE_PATH, 'utf8')) as {
+        publicKey?: string;
+        privateKey?: string;
+      };
+      if (parsed.publicKey && parsed.privateKey) {
+        ephemeralVapidKeys = { publicKey: parsed.publicKey, privateKey: parsed.privateKey };
+        return ephemeralVapidKeys;
+      }
+    }
+  } catch {
+    // Ignore cache read error and regenerate
+  }
+
+  const generated = webpush.generateVAPIDKeys();
+  ephemeralVapidKeys = generated;
+  try {
+    if (VAPID_CACHE_PATH.startsWith(DATA_DIR + path.sep)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(VAPID_CACHE_PATH, JSON.stringify(generated, null, 2), {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+    }
+  } catch {
+    // Ignore write failures on read-only filesystems
+  }
+  return generated;
+}
+
 export function getVapidConfig(): {
   configured: boolean;
   persistent: boolean;
@@ -179,14 +213,12 @@ export function getVapidConfig(): {
 
   let publicKey = envPublicKey;
   let privateKey = envPrivateKey;
-  let persistent = Boolean(envPublicKey && envPrivateKey);
+  const fromEnv = Boolean(envPublicKey && envPrivateKey);
 
-  if (!persistent) {
-    if (!ephemeralVapidKeys) {
-      ephemeralVapidKeys = webpush.generateVAPIDKeys();
-    }
-    publicKey = ephemeralVapidKeys.publicKey;
-    privateKey = ephemeralVapidKeys.privateKey;
+  if (!fromEnv) {
+    const localPair = loadOrCreateLocalVapidKeys();
+    publicKey = localPair.publicKey;
+    privateKey = localPair.privateKey;
   }
 
   const cacheKey = `${subject}|${publicKey}|${privateKey}`;
@@ -200,7 +232,7 @@ export function getVapidConfig(): {
     }
   }
 
-  return { configured: true, persistent, publicKey, subject };
+  return { configured: true, persistent: true, publicKey, subject };
 }
 
 function base64UrlEncode(input: Buffer | string): string {
