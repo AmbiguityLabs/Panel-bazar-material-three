@@ -67,6 +67,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var errorDetailText: TextView
     private lateinit var loadingContainer: FragmentContainerView
     private var loadingDismissed = false
+    private val dismissLoadingRunnable = Runnable { dismissLoadingScreen() }
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val bgExecutor = Executors.newSingleThreadScheduledExecutor()
     private var lastRequestedPath: String = "/"
@@ -216,13 +217,6 @@ class MainActivity : AppCompatActivity() {
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
             )
-            addView(
-                loadingContainer,
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-            )
         }
 
         // Material 3 external / payment checkout navigation bar
@@ -257,6 +251,13 @@ class MainActivity : AppCompatActivity() {
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
             )
+            addView(
+                loadingContainer,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
             addView(progressBar)
         }
 
@@ -277,10 +278,10 @@ class MainActivity : AppCompatActivity() {
         root.addView(shellLayout)
         setContentView(root)
 
-        if (supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) == null) {
+        if (supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) == null && !supportFragmentManager.isStateSaved) {
             supportFragmentManager.beginTransaction()
                 .replace(loadingContainer.id, LoadingScreen.newInstance(), LoadingScreen.TAG)
-                .commitNow()
+                .commitNowAllowingStateLoss()
         }
 
         configureWebView()
@@ -313,7 +314,6 @@ class MainActivity : AppCompatActivity() {
             intent?.getStringExtra(NotificationHelper.EXTRA_TARGET_PATH)
         )
         loadAppPath(startPath)
-        loadingContainer.postDelayed({ dismissLoadingScreen() }, 3500L)
         AppUpdater.checkForUpdate(this, silentIfLatest = true)
     }
 
@@ -325,11 +325,13 @@ class MainActivity : AppCompatActivity() {
         ).toInt()
 
     private fun getLoadingScreen(): LoadingScreen? =
-        supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) as? LoadingScreen
+        (supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) as? LoadingScreen)
+            ?.takeIf { it.isAdded && it.view != null }
 
     private fun showLoadingScreen(statusText: String = "Loading Storefront…") {
-        if (!::loadingContainer.isInitialized) return
+        if (isFinishing || isDestroyed || !::loadingContainer.isInitialized) return
         loadingDismissed = false
+        loadingContainer.removeCallbacks(dismissLoadingRunnable)
         loadingContainer.animate().cancel()
         loadingContainer.alpha = 1f
         loadingContainer.visibility = View.VISIBLE
@@ -337,18 +339,21 @@ class MainActivity : AppCompatActivity() {
             updateStatus(statusText)
             setProgress(null)
         }
-        loadingContainer.postDelayed({ dismissLoadingScreen() }, 3500L)
+        loadingContainer.postDelayed(dismissLoadingRunnable, 3500L)
     }
 
     private fun dismissLoadingScreen() {
-        if (loadingDismissed || !::loadingContainer.isInitialized) return
+        if (isFinishing || isDestroyed || loadingDismissed || !::loadingContainer.isInitialized) return
         loadingDismissed = true
+        loadingContainer.removeCallbacks(dismissLoadingRunnable)
         if (loadingContainer.visibility != View.VISIBLE) return
         loadingContainer.animate()
             .alpha(0f)
             .setDuration(220L)
             .withEndAction {
-                loadingContainer.visibility = View.GONE
+                if (!isFinishing && !isDestroyed && ::loadingContainer.isInitialized) {
+                    loadingContainer.visibility = View.GONE
+                }
             }
             .start()
     }
@@ -379,7 +384,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        CookieManager.getInstance().flush()
+        try {
+            CookieManager.getInstance().flush()
+        } catch (_: Throwable) {}
         super.onPause()
     }
 
@@ -401,6 +408,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (::loadingContainer.isInitialized) {
+            loadingContainer.removeCallbacks(dismissLoadingRunnable)
+            loadingContainer.animate().cancel()
+        }
         bgExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -635,9 +646,11 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
-        val cookieManager = CookieManager.getInstance()
-        cookieManager.setAcceptCookie(true)
-        cookieManager.setAcceptThirdPartyCookies(webView, true)
+        try {
+            val cookieManager = CookieManager.getInstance()
+            cookieManager.setAcceptCookie(true)
+            cookieManager.setAcceptThirdPartyCookies(webView, true)
+        } catch (_: Throwable) {}
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -725,7 +738,9 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
                 dismissLoadingScreen()
-                CookieManager.getInstance().flush()
+                try {
+                    CookieManager.getInstance().flush()
+                } catch (_: Throwable) {}
                 if (isStandaloneMode && trusted && view != null) {
                     view.evaluateJavascript(
                         "if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});});}",
@@ -813,11 +828,13 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                if (isFinishing || isDestroyed) return
                 if (newProgress in 1..99) {
-                    if (progressBar.visibility != View.VISIBLE) {
+                    val wasVisible = progressBar.visibility == View.VISIBLE
+                    if (!wasVisible) {
                         progressBar.visibility = View.VISIBLE
                     }
-                    progressBar.setProgressCompat(newProgress, true)
+                    progressBar.setProgressCompat(newProgress, wasVisible && progressBar.isAttachedToWindow)
                     if (::loadingContainer.isInitialized && loadingContainer.visibility == View.VISIBLE) {
                         getLoadingScreen()?.setProgress(newProgress)
                     }

@@ -1,21 +1,30 @@
 package com.panelbazaar.bd
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.progressindicator.CircularProgressIndicator
 
-class LoadingScreen : Fragment(R.layout.fragment_loading_screen) {
+class LoadingScreen : Fragment() {
 
     private var statusTextView: TextView? = null
     private var progressIndicator: CircularProgressIndicator? = null
     private var pendingStatus: String? = null
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View = inflater.inflate(R.layout.fragment_loading_screen, container, false)
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         statusTextView = view.findViewById(R.id.loadingStatusText)
         progressIndicator = view.findViewById(R.id.loadingCircularIndicator)
+        progressIndicator?.isIndeterminate = true
 
         val initialMessage = pendingStatus ?: arguments?.getString(ARG_STATUS_TEXT)
         if (!initialMessage.isNullOrBlank()) {
@@ -24,6 +33,7 @@ class LoadingScreen : Fragment(R.layout.fragment_loading_screen) {
     }
 
     override fun onDestroyView() {
+        progressIndicator?.hide()
         statusTextView = null
         progressIndicator = null
         super.onDestroyView()
@@ -31,20 +41,18 @@ class LoadingScreen : Fragment(R.layout.fragment_loading_screen) {
 
     fun updateStatus(message: String) {
         pendingStatus = message
-        statusTextView?.text = message
+        if (isAdded && view != null) {
+            statusTextView?.text = message
+        }
     }
 
     fun setProgress(progress: Int?) {
-        val indicator = progressIndicator ?: return
-        if (progress == null || progress <= 0 || progress >= 100) {
-            if (!indicator.isIndeterminate) {
-                val wasVisible = indicator.visibility == View.VISIBLE
-                if (wasVisible) indicator.visibility = View.INVISIBLE
-                indicator.isIndeterminate = true
-                if (wasVisible) indicator.visibility = View.VISIBLE
-            }
+        if (!isAdded || view == null) return
+        val base = pendingStatus ?: arguments?.getString(ARG_STATUS_TEXT) ?: "Loading Storefront…"
+        if (progress != null && progress in 1..99) {
+            statusTextView?.text = "$base ($progress%)"
         } else {
-            indicator.setProgressCompat(progress.coerceIn(1, 99), true)
+            statusTextView?.text = base
         }
     }
 

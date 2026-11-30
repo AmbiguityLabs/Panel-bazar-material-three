@@ -4,6 +4,10 @@
         <item name="android:statusBarColor">@color/m3_surface_container_lowest</item>
         <item name="android:navigationBarColor">@color/m3_surface_container_lowest</item>
         <item name="android:windowBackground">@color/m3_surface_container_lowest</item>
+        <item name="android:colorBackground">@color/m3_surface_container_lowest</item>
+        <item name="colorOnBackground">@color/m3_on_surface</item>
+        <item name="android:textColorPrimary">@color/m3_on_surface</item>
+        <item name="android:textColorSecondary">@color/m3_on_surface_variant</item>
 
         <item name="colorPrimary">@color/m3_primary</item>
         <item name="colorOnPrimary">@color/m3_on_primary</item>

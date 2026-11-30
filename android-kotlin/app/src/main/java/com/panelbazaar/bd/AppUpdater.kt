@@ -516,13 +516,16 @@ object AppUpdater {
                     if (totalBytes > 0) {
                         val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
                         val totalMb = String.format(Locale.US, "%.2f", totalBytes / (1024.0 * 1024.0))
-                        progressBar.setProgressCompat(pct, true)
+                        progressBar.setProgressCompat(pct, !progressBar.isIndeterminate && progressBar.isAttachedToWindow)
                         pctTv.text = "$pct%"
                         subTv.text = "Transferring update package…"
                         statusText.text = "$dlMb MB / $totalMb MB  ·  $speedStr"
                     } else {
                         if (!progressBar.isIndeterminate) {
+                            val wasVisible = progressBar.visibility == View.VISIBLE
+                            if (wasVisible) progressBar.visibility = View.INVISIBLE
                             progressBar.isIndeterminate = true
+                            if (wasVisible) progressBar.visibility = View.VISIBLE
                         }
                         pctTv.text = "…"
                         statusText.text = "$dlMb MB downloaded  ·  $speedStr"
