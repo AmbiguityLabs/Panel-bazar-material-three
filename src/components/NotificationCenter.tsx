@@ -3,6 +3,7 @@ import { Bell, Check, CheckCheck, AlertTriangle, Info, X, RotateCcw, RefreshCw }
 import { useNotificationBadge } from '../hooks/useNotificationBadge';
 import { useLang } from '../context/LangContext';
 import { M3CircularProgress } from './M3Progress';
+import { fetchPushConfig } from '../utils/pushApi';
 import type { NotificationRecord } from '../types';
 
 function formatRelativeTime(iso: string, isBn: boolean): string {
@@ -50,8 +51,7 @@ export default function NotificationCenter() {
 
   useEffect(() => {
     if (!open || isNativeApp || !webPushSupported || webPushPermission !== 'default') return;
-    fetch('/api/notifications/config')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchPushConfig()
       .then((d) => {
         if (d?.webPushReady) setPushReadyOnServer(true);
       })

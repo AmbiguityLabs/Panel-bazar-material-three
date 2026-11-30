@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { fetchPushConfig, registerPushDevice } from '../utils/pushApi';
 import type { Announcement, NotificationRecord } from '../types';
 
 export const NOTIFICATIONS_SYNC_EVENT = 'pb:notifications-sync';
@@ -336,30 +337,17 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 let lastSyncedAndroidPair = '';
 let lastSyncedWebPair = '';
-let cachedPushConfig: { fcmReady: boolean; webPushReady: boolean; vapidPublicKey: string } | null =
-  null;
 
 async function fetchNotificationServerConfig(): Promise<{
   fcmReady: boolean;
   webPushReady: boolean;
   vapidPublicKey: string;
 }> {
-  if (cachedPushConfig) return cachedPushConfig;
   try {
-    const res = await fetch('/api/notifications/config');
-    if (res.ok) {
-      const json = await res.json();
-      cachedPushConfig = {
-        fcmReady: Boolean(json?.fcmReady),
-        webPushReady: Boolean(json?.webPushReady),
-        vapidPublicKey: typeof json?.vapidPublicKey === 'string' ? json.vapidPublicKey : '',
-      };
-      return cachedPushConfig;
-    }
+    return await fetchPushConfig();
   } catch {
-    // Non-blocking config check
+    return { fcmReady: false, webPushReady: false, vapidPublicKey: '' };
   }
-  return { fcmReady: false, webPushReady: false, vapidPublicKey: '' };
 }
 
 async function syncNativeAndroidToken(userId: string): Promise<boolean> {
@@ -377,19 +365,12 @@ async function syncNativeAndroidToken(userId: string): Promise<boolean> {
     if (!session?.access_token) return false;
 
     const appVersion = window.AndroidBridge?.getAppVersionName?.()?.trim() || undefined;
-    const res = await fetch('/api/notifications/register-device', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({
-        platform: 'android',
-        token: fcmToken,
-        appVersion,
-      }),
+    const ok = await registerPushDevice(session.access_token, {
+      platform: 'android',
+      token: fcmToken,
+      appVersion,
     });
-    if (res.ok) {
+    if (ok) {
       lastSyncedAndroidPair = pairKey;
       return true;
     }
@@ -443,24 +424,17 @@ async function syncWebPushSubscription(userId: string, promptPermission: boolean
     const pairKey = `${userId}:${subJson.endpoint}`;
     if (lastSyncedWebPair === pairKey) return true;
 
-    const res = await fetch('/api/notifications/register-device', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({
-        platform: 'web',
-        subscription: {
-          endpoint: subJson.endpoint,
-          keys: {
-            p256dh: subJson.keys.p256dh,
-            auth: subJson.keys.auth,
-          },
+    const ok = await registerPushDevice(session.access_token, {
+      platform: 'web',
+      subscription: {
+        endpoint: subJson.endpoint,
+        keys: {
+          p256dh: subJson.keys.p256dh,
+          auth: subJson.keys.auth,
         },
-      }),
+      },
     });
-    if (res.ok) {
+    if (ok) {
       lastSyncedWebPair = pairKey;
       return true;
     }

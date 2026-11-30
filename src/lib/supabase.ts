@@ -21,6 +21,14 @@ const hasRealConfig = Boolean(supabaseUrl && supabaseAnonKey);
 
 export const hasRealSupabaseConfig = hasRealConfig;
 
+export function getSupabaseRuntimeConfig(): { url: string; anonKey: string } | null {
+  if (!hasRealConfig || !supabaseUrl || !supabaseAnonKey) return null;
+  return {
+    url: supabaseUrl.replace(/\/+$/, ''),
+    anonKey: supabaseAnonKey,
+  };
+}
+
 function createMockSupabase(): SupabaseClient {
   console.warn(
     '[AI Studio] VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set — running with local demo fallback.'

@@ -6,6 +6,11 @@ import { useToast } from '../context/ToastContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLang } from '../context/LangContext';
 import {
+  fetchAdminPushStatus,
+  sendAdminPushNotification,
+  type AdminPushStatus,
+} from '../utils/pushApi';
+import {
   Product,
   Package,
   StockRequest as StockReqType,
@@ -394,28 +399,7 @@ export default function AdminDashboard() {
   const [annAudience, setAnnAudience] = useState<'all' | 'android' | 'web' | 'user'>('all');
   const [annTargetUserQuery, setAnnTargetUserQuery] = useState('');
   const [pushSending, setPushSending] = useState(false);
-  const [pushStatus, setPushStatus] = useState<{
-    fcmConfigured: boolean;
-    fcmProjectId: string | null;
-    webPushConfigured: boolean;
-    registeredAndroidCount: number;
-    registeredWebPushCount: number;
-    uniqueUsersCount: number;
-    recentDeliveries: {
-      id: string;
-      title: string;
-      channel: string;
-      targetPath: string;
-      audience: string;
-      fcmTopicSent: boolean;
-      fcmDirectSent: number;
-      fcmFailed: number;
-      webPushSent: number;
-      webPushFailed: number;
-      note?: string;
-      createdAt: string;
-    }[];
-  } | null>(null);
+  const [pushStatus, setPushStatus] = useState<AdminPushStatus | null>(null);
 
   // In-app confirmation modal (avoids blocked window.confirm in iframes/WebViews)
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -610,20 +594,23 @@ export default function AdminDashboard() {
             data: { session },
           } = await supabase.auth.getSession();
           if (session?.access_token) {
-            const [stRes, pushRes] = await Promise.all([
-              fetch('/api/storage-status', {
-                headers: { Authorization: `Bearer ${session.access_token}` },
-              }),
-              fetch('/api/admin/notification-status', {
-                headers: { Authorization: `Bearer ${session.access_token}` },
-              }),
+            const isStandaloneApk =
+              typeof window !== 'undefined' &&
+              window.location.hostname === 'appassets.androidplatform.net';
+            const [stJson, pushJson] = await Promise.all([
+              isStandaloneApk
+                ? Promise.resolve(null)
+                : fetch('/api/storage-status', {
+                    headers: { Authorization: `Bearer ${session.access_token}` },
+                  })
+                    .then((r) => (r.ok ? r.json() : null))
+                    .catch(() => null),
+              fetchAdminPushStatus(session.access_token),
             ]);
-            if (stRes.ok) {
-              const stJson = await stRes.json();
+            if (stJson) {
               setStorageInfo(stJson);
             }
-            if (pushRes.ok) {
-              const pushJson = await pushRes.json();
+            if (pushJson) {
               setPushStatus(pushJson);
             }
           }
@@ -1807,11 +1794,9 @@ export default function AdminDashboard() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session?.access_token) return;
-      const res = await fetch('/api/admin/notification-status', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      if (res.ok) {
-        setPushStatus(await res.json());
+      const status = await fetchAdminPushStatus(session.access_token);
+      if (status) {
+        setPushStatus(status);
       }
     } catch {
       // Ignore background status error
@@ -1838,19 +1823,7 @@ export default function AdminDashboard() {
         throw new Error(isBn ? 'অ্যাডমিন সেশন পাওয়া যায়নি' : 'Admin session required');
       }
 
-      const res = await fetch('/api/admin/send-notification', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json?.error || 'Failed to send server push');
-      }
-
+      const json = await sendAdminPushNotification(session.access_token, payload);
       await refreshPushStatus();
 
       const androidCount = (json.fcmTopicSent ? 1 : 0) + (json.fcmDirectSent || 0);
@@ -1859,13 +1832,13 @@ export default function AdminDashboard() {
       if (!json.fcmConfigured && !json.webPushConfigured) {
         showSuccess(
           isBn
-            ? 'ঘোষণা সেভ হয়েছে (রিমোট পুশ চালু করতে Settings -> Secrets-এ FCM_SERVICE_ACCOUNT_JSON যোগ করুন)'
-            : 'Saved. Add FCM_SERVICE_ACCOUNT_JSON in Secrets to deliver background Android pushes.'
+            ? 'ঘোষণা সেভ হয়েছে (রিমোট পুশ চালু করতে Supabase Edge Function Secret-এ FCM_SERVICE_ACCOUNT_JSON যোগ করুন)'
+            : 'Saved. Add FCM_SERVICE_ACCOUNT_JSON in Supabase Edge Function Secrets to deliver background Android pushes.'
         );
       } else {
         showSuccess(
           isBn
-            ? `সার্ভার পুশ পাঠানো হয়েছে (Android: ${json.fcmTopicSent ? 'All Users Topic' : androidCount}, Web: ${webCount})`
+            ? `নেটিভ পুশ পাঠানো হয়েছে (Android: ${json.fcmTopicSent ? 'All Users Topic' : androidCount}, Web: ${webCount})`
             : `Native push dispatched (Android: ${json.fcmTopicSent ? 'all_users topic' : androidCount}, Web: ${webCount})`
         );
       }
@@ -4498,7 +4471,13 @@ export default function AdminDashboard() {
                               <strong className="font-mono" style={{ color: 'var(--text)' }}>
                                 {pushStatus?.registeredWebPushCount ?? 0}
                               </strong>{' '}
-                              ({pushStatus?.webPushConfigured ? 'VAPID On' : 'VAPID Off'})
+                              (
+                              {pushStatus?.backendMode === 'supabase-edge'
+                                ? 'Supabase Edge'
+                                : pushStatus?.webPushConfigured
+                                  ? 'VAPID On'
+                                  : 'VAPID Off'}
+                              )
                             </span>
                           </div>
                         </div>
@@ -4558,8 +4537,8 @@ export default function AdminDashboard() {
                         }}
                       >
                         {isBn
-                          ? 'অ্যাপ বন্ধ থাকলেও ব্যাকগ্রাউন্ডে নেটিভ অ্যান্ড্রয়েড নোটিফিকেশন পাঠাতে Settings -> Secrets-এ Firebase Service Account JSON (FCM_SERVICE_ACCOUNT_JSON) যোগ করুন এবং android-kotlin/app/ ফোল্ডারে google-services.json দিয়ে APK বিল্ড করুন।'
-                          : 'To deliver native Android notifications when the app is closed, set FCM_SERVICE_ACCOUNT_JSON in server environment secrets and build your APK with google-services.json in android-kotlin/app/.'}
+                          ? 'অ্যাপ বন্ধ থাকলেও ব্যাকগ্রাউন্ডে পুশ পাঠাতে Supabase Edge Function ("push-notifications")-এ FCM_SERVICE_ACCOUNT_JSON সিক্রেট এবং GitHub-এ GOOGLE_SERVICES_JSON_BASE64 দিয়ে APK বিল্ড করুন।'
+                          : 'To deliver native Android notifications when the app is closed, deploy the "push-notifications" Supabase Edge Function with FCM_SERVICE_ACCOUNT_JSON and build your APK with GOOGLE_SERVICES_JSON_BASE64.'}
                       </div>
                     )}
 
