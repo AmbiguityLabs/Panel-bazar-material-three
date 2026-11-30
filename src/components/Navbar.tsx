@@ -26,6 +26,7 @@ import {
 import { useLang } from '../context/LangContext';
 import NotificationCenter from './NotificationCenter';
 import UnifiedStoreSearch from './UnifiedStoreSearch';
+import { M3CircularProgress } from './M3Progress';
 import type { Category, CustomBundle, Package as PkgType, Product } from '../types';
 
 export default function Navbar() {
@@ -371,10 +372,13 @@ export default function Navbar() {
                       color: 'var(--text-mute)',
                     }}
                   >
-                    <RefreshCw size={10} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
+                    {isRefreshing ? (
+                      <M3CircularProgress size={11} color="var(--accent)" label="Refreshing balance" />
+                    ) : (
+                      <RefreshCw size={10} />
+                    )}
                   </button>
                 </div>
-                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
                 <button
                   onClick={() => setIsOpen((o) => !o)}

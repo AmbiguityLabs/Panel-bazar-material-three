@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck, AlertTriangle, Info, X, RotateCcw, RefreshCw } from 'lucide-react';
 import { useNotificationBadge } from '../hooks/useNotificationBadge';
 import { useLang } from '../context/LangContext';
+import { M3CircularProgress } from './M3Progress';
 import type { NotificationRecord } from '../types';
 
 function formatRelativeTime(iso: string, isBn: boolean): string {
@@ -247,10 +248,11 @@ export default function NotificationCenter() {
                   cursor: 'pointer',
                 }}
               >
-                <RefreshCw
-                  size={12}
-                  style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }}
-                />
+                {syncing ? (
+                  <M3CircularProgress size={12} color="var(--accent)" label="Syncing notifications" />
+                ) : (
+                  <RefreshCw size={12} />
+                )}
               </button>
 
               {unreadCount > 0 && (

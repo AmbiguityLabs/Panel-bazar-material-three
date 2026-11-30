@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { M3CircularProgress } from './M3Progress';
 
 interface GoogleAuthButtonProps {
   onClick: () => void;
@@ -33,7 +33,7 @@ export default function GoogleAuthButton({
       }}
     >
       {loading ? (
-        <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+        <M3CircularProgress size={16} color="currentColor" label="Connecting to Google" />
       ) : (
         <svg
           width="17"

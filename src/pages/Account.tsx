@@ -9,8 +9,9 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Transaction } from '../types';
-import { User as UserIcon, RefreshCw, Copy, Check, LogOut, Settings, Award, History, TrendingUp, KeyRound, Loader2, Wallet, ShoppingBag, ShieldCheck, Smartphone, Download } from 'lucide-react';
+import { User as UserIcon, RefreshCw, Copy, Check, LogOut, Settings, Award, History, TrendingUp, KeyRound, Wallet, ShoppingBag, ShieldCheck, Smartphone, Download } from 'lucide-react';
 import { formatTransactionNote } from '../utils/duration';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function Account() {
   const { user, dbUser, balance, siteSettings, refreshBalance, updateProfileName } = useAuth();
@@ -123,8 +124,7 @@ export default function Account() {
   if (!user) {
     return (
       <div className="page-enter page-wrap flex items-center justify-center">
-        <Loader2 size={32} color="var(--accent)" style={{ animation: 'spin 1s linear infinite' }} />
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+        <M3CircularProgress size={40} showTrack label="Loading account" />
       </div>
     );
   }
@@ -139,7 +139,6 @@ export default function Account() {
   return (
     <div className="page-enter page-wrap">
       <div className="max-w-[780px] mx-auto px-4 pt-5 pb-10 flex flex-col gap-4">
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
         {/* ── Profile Header ── */}
         <div className="glass-card--static p-4 sm:p-5 flex items-center justify-between flex-wrap gap-4">
@@ -227,7 +226,7 @@ export default function Account() {
                 className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
                 style={{ background: 'var(--bg-2)', border: '1px solid var(--line-2)', color: 'var(--text-mute)' }}
               >
-                <RefreshCw size={14} style={{ animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
+                {refreshing ? <M3CircularProgress size={14} color="var(--accent)" label="Refreshing balance" /> : <RefreshCw size={14} />}
               </button>
             </div>
             <div className="flex gap-2">
@@ -429,7 +428,7 @@ export default function Account() {
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
                   <input type="text" value={newName} onChange={e => setNewName(e.target.value)} className="lumen-input-plain" aria-label="Display name" style={{ flex: 1 }} />
                   <button type="submit" disabled={savingName} className="btn-accent" style={{ padding: '0.75rem 1rem', fontSize: '0.75rem', flexShrink: 0 }}>
-                    {savingName ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : 'Save'}
+                    {savingName ? <M3CircularProgress size={14} color="currentColor" label="Saving name" /> : 'Save'}
                   </button>
                 </div>
               </form>
@@ -442,7 +441,7 @@ export default function Account() {
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
                   <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="lumen-input-plain" aria-label="New password" style={{ flex: 1 }} />
                   <button type="submit" disabled={savingPassword} className="btn-ghost" style={{ padding: '0.75rem 1rem', fontSize: '0.75rem', flexShrink: 0 }}>
-                    {savingPassword ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : 'Update'}
+                    {savingPassword ? <M3CircularProgress size={14} color="currentColor" label="Updating password" /> : 'Update'}
                   </button>
                 </div>
               </form>

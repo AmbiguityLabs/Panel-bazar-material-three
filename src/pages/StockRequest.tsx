@@ -8,7 +8,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { StockRequest as StockRequestType } from '../types';
-import { PlusCircle, RefreshCw, Send, Loader2, Calendar, Inbox } from 'lucide-react';
+import { PlusCircle, RefreshCw, Send, Calendar, Inbox } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function StockRequest() {
   const { user } = useAuth();
@@ -128,11 +129,10 @@ export default function StockRequest() {
 
               <button type="submit" disabled={submitting} className="btn-accent" style={{ width: '100%', opacity: submitting ? 0.7 : 1 }}>
                 {submitting ? (
-                  <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Submitting…</>
+                  <><M3CircularProgress size={15} color="currentColor" label="Submitting" /> Submitting…</>
                 ) : (
                   <><Send size={14} /> Submit request</>
                 )}
-                <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
               </button>
             </form>
           </div>

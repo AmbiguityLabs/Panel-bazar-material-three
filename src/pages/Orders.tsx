@@ -10,7 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useLang } from '../context/LangContext';
 import { Order } from '../types';
-import { ShoppingBag, ArrowRight, Loader2, CreditCard, Key } from 'lucide-react';
+import { ShoppingBag, ArrowRight, CreditCard, Key } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 import { formatDurationShort } from '../utils/duration';
 
 export default function Orders() {
@@ -88,8 +89,9 @@ export default function Orders() {
     return (
       <div className="page-enter page-wrap flex items-center justify-center">
         <div className="text-center">
-          <Loader2 size={30} color="var(--accent)" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 10px' }} />
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+          <div className="flex justify-center mb-2.5">
+            <M3CircularProgress size={40} showTrack label="Loading orders" />
+          </div>
           <p className="font-mono text-xs" style={{ color: 'var(--text-mute)' }}>
             {isBn ? 'অর্ডার লোড হচ্ছে…' : 'Loading orders…'}
           </p>

@@ -8,7 +8,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function ResetPassword() {
   const { user, loading, clearPasswordRecovery } = useAuth();
@@ -88,11 +89,10 @@ export default function ResetPassword() {
         </div>
 
         <div className="glass-card--static" style={{ padding: '1.75rem' }}>
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
           {loading ? (
             <div style={{ padding: '2rem 0', display: 'flex', justifyContent: 'center' }}>
-              <Loader2 size={24} color="var(--accent)" style={{ animation: 'spin 1s linear infinite' }} />
+              <M3CircularProgress size={36} showTrack label="Loading" />
             </div>
           ) : updated ? (
             <div style={{ textAlign: 'center', padding: '1rem 0' }}>
@@ -179,7 +179,7 @@ export default function ResetPassword() {
                 >
                   {submitting ? (
                     <>
-                      <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Updating…
+                      <M3CircularProgress size={15} color="currentColor" label="Updating" /> Updating…
                     </>
                   ) : (
                     <>

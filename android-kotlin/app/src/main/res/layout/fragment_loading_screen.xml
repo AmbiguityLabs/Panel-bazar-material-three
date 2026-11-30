@@ -1,27 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/splashOverlay"
+    android:id="@+id/loadingScreenRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/m3_surface_container_lowest"
+    android:clickable="true"
+    android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="28dp">
 
     <com.google.android.material.card.MaterialCardView
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
         android:layout_marginBottom="20dp"
         app:cardBackgroundColor="@color/m3_primary_container"
-        app:cardCornerRadius="24dp"
+        app:cardCornerRadius="26dp"
         app:cardElevation="0dp"
         app:strokeColor="@color/m3_outline_variant"
         app:strokeWidth="1dp">
 
         <ImageView
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_brand_emblem"
@@ -38,24 +40,26 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/loadingStatusText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="26dp"
         android:gravity="center"
         android:text="Instant Digital Store &amp; Key Vault"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="@color/m3_on_surface_variant" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        style="@style/Widget.Material3.LinearProgressIndicator"
-        android:layout_width="148dp"
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/loadingCircularIndicator"
+        style="@style/Widget.Material3.CircularProgressIndicator"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:indeterminate="true"
-        app:indeterminateAnimationType="contiguous"
         app:indicatorColor="@color/m3_primary"
+        app:indicatorSize="48dp"
         app:trackColor="@color/m3_surface_container_highest"
-        app:trackCornerRadius="4dp"
+        app:trackCornerRadius="2dp"
         app:trackThickness="4dp" />
 
 </LinearLayout>

@@ -68,6 +68,7 @@ import {
 import { useNotificationBadge, emitNotificationsUpdated } from '../hooks/useNotificationBadge';
 import AdminUnifiedSearch from '../components/AdminUnifiedSearch';
 import AdminCatalogManager, { type UploadedResourceResult } from '../components/AdminCatalogManager';
+import { M3CircularProgress } from '../components/M3Progress';
 import {
   formatMissingMigrationError,
   isSafeActionUrl,
@@ -2647,7 +2648,11 @@ export default function AdminDashboard() {
               title="Refresh data"
               aria-label="Refresh data"
             >
-              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+              {loading ? (
+                <M3CircularProgress size={13} color="currentColor" label="Refreshing" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
               <span className="hidden md:inline">{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
             </button>
 

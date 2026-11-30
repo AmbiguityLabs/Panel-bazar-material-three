@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import PullToRefresh from './PullToRefresh';
 import OfflineIndicator from './OfflineIndicator';
+import { M3LinearProgress } from './M3Progress';
 
 const SPLASH_KEY = 'pb_splash_v2';
 
@@ -43,7 +44,7 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
         )}
       </div>
       <div className="app-splash__title">{siteSettings?.site_name || 'Panel Bazaar BD'}</div>
-      <div className="app-splash__loader" />
+      <M3LinearProgress width={144} height={4} label="Loading Storefront" />
     </div>
   );
 }

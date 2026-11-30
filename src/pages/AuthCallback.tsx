@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { supabase, hasRealSupabaseConfig } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -122,8 +123,8 @@ export default function AuthCallback() {
           </>
         ) : (
           <>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.9rem', color: 'var(--accent)' }}>
-              <Loader2 size={28} className="animate-spin" />
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.9rem' }}>
+              <M3CircularProgress size={40} showTrack label="Completing sign in" />
             </div>
             <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text)' }}>
               Completing Sign In…

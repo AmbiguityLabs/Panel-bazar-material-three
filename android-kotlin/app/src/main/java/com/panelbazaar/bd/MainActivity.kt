@@ -46,6 +46,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.fragment.app.FragmentContainerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.button.MaterialButton
@@ -64,8 +65,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var externalSubText: TextView
     private lateinit var errorOverlay: LinearLayout
     private lateinit var errorDetailText: TextView
-    private lateinit var splashOverlay: LinearLayout
-    private var splashDismissed = false
+    private lateinit var loadingContainer: FragmentContainerView
+    private var loadingDismissed = false
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val bgExecutor = Executors.newSingleThreadScheduledExecutor()
     private var lastRequestedPath: String = "/"
@@ -180,8 +181,12 @@ class MainActivity : AppCompatActivity() {
 
         val inflater = LayoutInflater.from(this)
 
-        // Material 3 initial splash loading overlay (fades out once WebView commits first paint)
-        splashOverlay = inflater.inflate(R.layout.view_splash_overlay, null) as LinearLayout
+        // Material 3 LoadingScreen fragment container (fades out once WebView commits first paint)
+        loadingContainer = FragmentContainerView(this).apply {
+            id = R.id.loading_fragment_container
+            isClickable = true
+            isFocusable = true
+        }
 
         // Material 3 elevated error card overlay
         errorOverlay = inflater.inflate(R.layout.view_error_overlay, null) as LinearLayout
@@ -212,7 +217,7 @@ class MainActivity : AppCompatActivity() {
                 )
             )
             addView(
-                splashOverlay,
+                loadingContainer,
                 FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
@@ -272,6 +277,12 @@ class MainActivity : AppCompatActivity() {
         root.addView(shellLayout)
         setContentView(root)
 
+        if (supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) == null) {
+            supportFragmentManager.beginTransaction()
+                .replace(loadingContainer.id, LoadingScreen.newInstance(), LoadingScreen.TAG)
+                .commitNow()
+        }
+
         configureWebView()
 
         swipeRefresh.setOnRefreshListener {
@@ -302,7 +313,7 @@ class MainActivity : AppCompatActivity() {
             intent?.getStringExtra(NotificationHelper.EXTRA_TARGET_PATH)
         )
         loadAppPath(startPath)
-        splashOverlay.postDelayed({ dismissSplash() }, 3500L)
+        loadingContainer.postDelayed({ dismissLoadingScreen() }, 3500L)
         AppUpdater.checkForUpdate(this, silentIfLatest = true)
     }
 
@@ -313,15 +324,31 @@ class MainActivity : AppCompatActivity() {
             resources.displayMetrics
         ).toInt()
 
-    private fun dismissSplash() {
-        if (splashDismissed || !::splashOverlay.isInitialized) return
-        splashDismissed = true
-        if (splashOverlay.visibility != View.VISIBLE) return
-        splashOverlay.animate()
+    private fun getLoadingScreen(): LoadingScreen? =
+        supportFragmentManager.findFragmentByTag(LoadingScreen.TAG) as? LoadingScreen
+
+    private fun showLoadingScreen(statusText: String = "Loading Storefront…") {
+        if (!::loadingContainer.isInitialized) return
+        loadingDismissed = false
+        loadingContainer.animate().cancel()
+        loadingContainer.alpha = 1f
+        loadingContainer.visibility = View.VISIBLE
+        getLoadingScreen()?.apply {
+            updateStatus(statusText)
+            setProgress(null)
+        }
+        loadingContainer.postDelayed({ dismissLoadingScreen() }, 3500L)
+    }
+
+    private fun dismissLoadingScreen() {
+        if (loadingDismissed || !::loadingContainer.isInitialized) return
+        loadingDismissed = true
+        if (loadingContainer.visibility != View.VISIBLE) return
+        loadingContainer.animate()
             .alpha(0f)
-            .setDuration(200L)
+            .setDuration(220L)
             .withEndAction {
-                splashOverlay.visibility = View.GONE
+                loadingContainer.visibility = View.GONE
             }
             .start()
     }
@@ -402,6 +429,7 @@ class MainActivity : AppCompatActivity() {
             activePaymentFlow = false
             activePaymentHost = null
         }
+        showLoadingScreen("Loading Storefront…")
         webView.loadUrl(target)
     }
 
@@ -681,7 +709,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 swipeRefresh.isRefreshing = false
-                dismissSplash()
+                dismissLoadingScreen()
                 super.onPageCommitVisible(view, url)
             }
 
@@ -696,7 +724,7 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isEnabled = trusted || !activePaymentFlow
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
-                dismissSplash()
+                dismissLoadingScreen()
                 CookieManager.getInstance().flush()
                 if (isStandaloneMode && trusted && view != null) {
                     view.evaluateJavascript(
@@ -717,7 +745,7 @@ class MainActivity : AppCompatActivity() {
                     swipeRefresh.isEnabled = true
                     swipeRefresh.isRefreshing = false
                     progressBar.visibility = View.GONE
-                    dismissSplash()
+                    dismissLoadingScreen()
                     errorDetailText.text = error?.description?.toString()
                         ?: "Check your internet connection and try again."
                     errorOverlay.visibility = View.VISIBLE
@@ -731,7 +759,7 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isEnabled = true
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
-                dismissSplash()
+                dismissLoadingScreen()
                 errorDetailText.text = "Display renderer restarted. Tap Retry Connection to reload."
                 errorOverlay.visibility = View.VISIBLE
                 return true
@@ -790,6 +818,9 @@ class MainActivity : AppCompatActivity() {
                         progressBar.visibility = View.VISIBLE
                     }
                     progressBar.setProgressCompat(newProgress, true)
+                    if (::loadingContainer.isInitialized && loadingContainer.visibility == View.VISIBLE) {
+                        getLoadingScreen()?.setProgress(newProgress)
+                    }
                 } else {
                     progressBar.visibility = View.GONE
                 }

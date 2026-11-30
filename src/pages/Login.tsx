@@ -9,7 +9,8 @@ import { supabase, hasRealSupabaseConfig } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
-import { Loader2, ArrowRight, ArrowLeft, MailCheck } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MailCheck } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function Login() {
   const { user, signInWithGoogle, isPasswordRecovery } = useAuth();
@@ -190,7 +191,6 @@ export default function Login() {
 
         {/* Form card */}
         <div className="glass-card--static" style={{ padding: '1.75rem' }}>
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
           {errorMessage && (
             <div style={{
@@ -251,7 +251,7 @@ export default function Login() {
                   style={{ width: '100%', opacity: resetSending ? 0.7 : 1 }}
                 >
                   {resetSending ? (
-                    <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Sending to Gmail…</>
+                    <><M3CircularProgress size={15} color="currentColor" label="Sending" /> Sending to Gmail…</>
                   ) : (
                     <>{resetSent ? 'Resend recovery email' : 'Send recovery email'} <ArrowRight size={15} /></>
                   )}
@@ -313,7 +313,7 @@ export default function Login() {
                     style={{ width: '100%', opacity: verifyingOtp ? 0.7 : 1 }}
                   >
                     {verifyingOtp ? (
-                      <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Verifying code…</>
+                      <><M3CircularProgress size={15} color="currentColor" label="Verifying" /> Verifying code…</>
                     ) : (
                       <>Verify code &amp; reset password <ArrowRight size={15} /></>
                     )}
@@ -442,7 +442,7 @@ export default function Login() {
                   style={{ width: '100%', marginTop: '0.25rem', opacity: submitting || googleLoading ? 0.7 : 1 }}
                 >
                   {submitting ? (
-                    <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Signing in…</>
+                    <><M3CircularProgress size={15} color="currentColor" label="Signing in" /> Signing in…</>
                   ) : (
                     <>Sign In <ArrowRight size={15} /></>
                   )}

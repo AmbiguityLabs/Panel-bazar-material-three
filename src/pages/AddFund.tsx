@@ -10,7 +10,6 @@ import { supabase } from '../lib/supabase';
 import {
   Coins,
   ChevronRight,
-  Loader2,
   ReceiptText,
   BookOpen,
   X,
@@ -23,6 +22,7 @@ import {
   Camera,
   Trash2,
 } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 import FundHistoryLedger, {
   normalizeTopupStatus,
   type TopupWithUser,
@@ -701,7 +701,7 @@ export default function AddFund() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />{' '}
+                      <M3CircularProgress size={16} color="currentColor" label="Processing" />{' '}
                       {isBn ? 'প্রসেসিং…' : 'Processing…'}
                     </>
                   ) : payMode === 'manual' ? (
@@ -713,7 +713,6 @@ export default function AddFund() {
                       {isBn ? 'পেমেন্ট করুন' : 'Continue'} <ChevronRight size={15} />
                     </>
                   )}
-                  <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
                 </button>
               </div>
             </form>

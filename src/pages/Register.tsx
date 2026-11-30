@@ -9,7 +9,8 @@ import { supabase, hasRealSupabaseConfig } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function Register() {
   const { user, signInWithGoogle } = useAuth();
@@ -153,7 +154,6 @@ export default function Register() {
 
         {/* Form card */}
         <div className="glass-card--static" style={{ padding: '1.75rem' }}>
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
 
           {errorMessage && (
             <div style={{
@@ -252,7 +252,7 @@ export default function Register() {
               style={{ width: '100%', marginTop: '0.5rem', opacity: submitting || googleLoading ? 0.7 : 1 }}
             >
               {submitting ? (
-                <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Creating account…</>
+                <><M3CircularProgress size={15} color="currentColor" label="Creating account" /> Creating account…</>
               ) : (
                 <>Create account <ArrowRight size={15} /></>
               )}

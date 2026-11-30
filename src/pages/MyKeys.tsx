@@ -9,7 +9,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useLang } from '../context/LangContext';
-import { Key, ShieldCheck, Copy, Check, Loader2, RefreshCw, BookOpen, ArrowRight } from 'lucide-react';
+import { Key, ShieldCheck, Copy, Check, RefreshCw, BookOpen, ArrowRight } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 import { formatDurationShort } from '../utils/duration';
 
 export default function MyKeys() {
@@ -101,8 +102,9 @@ export default function MyKeys() {
     return (
       <div className="page-enter page-wrap flex items-center justify-center">
         <div className="text-center">
-          <Loader2 size={30} color="var(--accent)" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 10px' }} />
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+          <div className="flex justify-center mb-2.5">
+            <M3CircularProgress size={40} showTrack label="Loading key vault" />
+          </div>
           <p className="font-mono text-xs" style={{ color: 'var(--text-mute)' }}>
             {isBn ? 'ভল্ট লোড হচ্ছে…' : 'Loading key vault…'}
           </p>

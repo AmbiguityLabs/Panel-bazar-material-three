@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useLang } from '../context/LangContext';
+import { M3CircularProgress } from './M3Progress';
 
 interface PullToRefreshProps {
   children: React.ReactNode;
@@ -189,14 +190,17 @@ export default function PullToRefresh({
             transition: pullDistance === 0 ? 'opacity 180ms ease, transform 180ms ease' : undefined,
           }}
         >
-          <RefreshCw
-            size={14}
-            style={{
-              transform: refreshing ? undefined : `rotate(${Math.round(progress * 270)}deg)`,
-              animation: refreshing ? 'spin 0.8s linear infinite' : undefined,
-              flexShrink: 0,
-            }}
-          />
+          {refreshing ? (
+            <M3CircularProgress size={15} color="var(--accent)" label="Refreshing" />
+          ) : (
+            <RefreshCw
+              size={14}
+              style={{
+                transform: `rotate(${Math.round(progress * 270)}deg)`,
+                flexShrink: 0,
+              }}
+            />
+          )}
           <span>
             {refreshing
               ? lang === 'bn'

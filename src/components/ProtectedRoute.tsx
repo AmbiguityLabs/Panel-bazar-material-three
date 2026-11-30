@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { M3CircularProgress } from './M3Progress';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,8 +15,7 @@ export default function ProtectedRoute({ children, requireAdmin = false }: Prote
   if (loading || (requireAdmin && user && profileLoading)) {
     return (
       <div className="page-wrap" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Loader2 size={28} color="var(--accent)" style={{ animation: 'spin 1s linear infinite' }} />
-        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+        <M3CircularProgress size={40} showTrack label="Checking session" />
       </div>
     );
   }

@@ -30,6 +30,7 @@ import {
   normalizeProductResources,
 } from '../utils/maintenance';
 import { formatDurationFull, sortPackagesByDuration } from '../utils/duration';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -989,11 +990,10 @@ export default function ProductDetail() {
                       style={{ width: '100%', padding: '0.82rem 1.25rem', opacity: purchasing ? 0.7 : 1 }}
                     >
                       {purchasing ? (
-                        <><span style={{ display: 'inline-block', width: 15, height: 15, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: '#fff', borderRadius: 999, animation: 'spin 0.8s linear infinite' }} /> {isBn ? 'প্রসেসিং…' : 'Processing…'}</>
+                        <><M3CircularProgress size={16} color="currentColor" label="Processing" /> {isBn ? 'প্রসেসিং…' : 'Processing…'}</>
                       ) : (
                         <><Zap size={15} /> {t.buy_now} · ৳{Number(selectedPackage.price).toLocaleString()}</>
                       )}
-                      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
                     </button>
                   ) : (
                     <button disabled className="btn-ghost" style={{ width: '100%', opacity: 0.5, cursor: 'not-allowed' }}>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { TopupSession, Transaction } from '../types';
 import { formatTransactionNote } from '../utils/duration';
+import { M3CircularProgress } from './M3Progress';
 
 export type LedgerStatusBucket = 'successful' | 'declined' | 'pending';
 export type LedgerFilterTab = 'all' | 'successful' | 'declined' | 'pending' | 'wallet';
@@ -548,7 +549,11 @@ export default function FundHistoryLedger({
                 }}
                 title={isBn ? 'রিফ্রেশ করুন' : 'Refresh'}
               >
-                <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                {loading ? (
+                  <M3CircularProgress size={13} color="currentColor" label="Refreshing" />
+                ) : (
+                  <RefreshCw size={13} />
+                )}
               </button>
             )}
           </div>

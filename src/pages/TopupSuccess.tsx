@@ -8,7 +8,8 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { CheckCircle, AlertTriangle, Loader2, ArrowRight, Wallet, Home } from 'lucide-react';
+import { CheckCircle, AlertTriangle, ArrowRight, Wallet, Home } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 
 export default function TopupSuccess() {
   const [searchParams] = useSearchParams();
@@ -100,8 +101,9 @@ export default function TopupSuccess() {
       <div style={{ width: '100%', maxWidth: 460 }}>
         {verificationState === 'verifying' && (
           <div className="glass-card--static" style={{ padding: '2.5rem', textAlign: 'center' }}>
-            <Loader2 size={32} color="var(--accent)" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }} />
-            <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+              <M3CircularProgress size={44} showTrack label="Verifying payment" />
+            </div>
             <h1 style={{ fontFamily: 'var(--font-sans)', fontSize: '1.35rem', fontWeight: 600, color: 'var(--text)', margin: '0 0 0.4rem' }}>
               Verifying payment
             </h1>

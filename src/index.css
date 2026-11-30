@@ -159,11 +159,90 @@ body {
 .app-splash { position: fixed; inset: 0; z-index: 9999; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; padding: 2rem; }
 .app-splash__logo { width: 60px; height: 60px; background: var(--accent-s); border: 1px solid var(--accent-g); border-radius: 18px; display: flex; align-items: center; justify-content: center; }
 .app-splash__title { font-family: var(--font-serif); font-size: clamp(1.4rem,5vw,1.9rem); font-weight: 600; color: var(--text); letter-spacing: -0.02em; text-align: center; }
-.app-splash__loader { width: 90px; height: 2px; background: var(--line-2); border-radius: 999px; overflow: hidden; }
-.app-splash__loader::after { content: ''; display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 999px; animation: ls 1.2s ease-in-out infinite; }
-@keyframes ls { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
-.splash-exit { animation: sf 0.5s ease forwards; }
+.splash-exit { animation: sf 0.45s cubic-bezier(0.2, 0, 0, 1) forwards; }
 @keyframes sf { to { opacity: 0; pointer-events: none; } }
+
+/* Material 3 Circular & Linear Progress Animations */
+@keyframes m3-circular-rotate {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes m3-circular-dash {
+  0% {
+    stroke-dasharray: 1, 200;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 96, 200;
+    stroke-dashoffset: -28;
+  }
+  100% {
+    stroke-dasharray: 96, 200;
+    stroke-dashoffset: -124;
+  }
+}
+
+@keyframes m3-linear-primary {
+  0% {
+    left: -35%;
+    right: 100%;
+  }
+  60% {
+    left: 100%;
+    right: -90%;
+  }
+  100% {
+    left: 100%;
+    right: -90%;
+  }
+}
+
+@keyframes m3-linear-secondary {
+  0% {
+    left: -200%;
+    right: 100%;
+  }
+  60% {
+    left: 107%;
+    right: -8%;
+  }
+  100% {
+    left: 107%;
+    right: -8%;
+  }
+}
+
+.m3-circular-svg {
+  animation: m3-circular-rotate 1.4s linear infinite;
+}
+
+.m3-circular-arc {
+  stroke-linecap: round;
+  animation: m3-circular-dash 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.m3-linear-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+}
+
+.m3-linear-bar-1 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  animation: m3-linear-primary 2.1s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+.m3-linear-bar-2 {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  animation: m3-linear-secondary 2.1s cubic-bezier(0.165, 0.84, 0.44, 1) 1.15s infinite;
+}
 
 /* Navbar */
 .app-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; box-sizing: border-box; height: calc(56px + var(--sat)); padding-top: var(--sat); transition: transform 0.3s ease, background 0.25s ease, box-shadow 0.25s ease; }
@@ -215,9 +294,9 @@ body {
 .lumen-input-plain:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s); }
 .lumen-input-plain:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--bg-1) inset !important; -webkit-text-fill-color: var(--text) !important; }
 
-/* Skeleton */
-.sk { position: relative; background: var(--line-2); border-radius: 14px; overflow: hidden; }
-.sk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, var(--glass-2) 50%, transparent 65%); background-size: 300% 100%; animation: sh 1.8s ease-in-out infinite; }
+/* Material 3 Skeleton */
+.sk { position: relative; background: var(--glass-2); border-radius: 14px; overflow: hidden; }
+.sk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 32%, var(--line-2) 50%, transparent 68%); background-size: 260% 100%; animation: sh 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 @keyframes sh { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 
 /* Toast */

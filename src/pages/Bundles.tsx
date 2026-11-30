@@ -8,7 +8,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Package, ShieldCheck, Zap, Coins, Check, Copy, ArrowLeft, Loader2, AlertCircle, Wrench } from 'lucide-react';
+import { Package, ShieldCheck, Zap, Coins, Check, Copy, ArrowLeft, AlertCircle, Wrench } from 'lucide-react';
+import { M3CircularProgress } from '../components/M3Progress';
 import { findProductCategory, getEffectiveMaintenance } from '../utils/maintenance';
 import { formatDurationShort } from '../utils/duration';
 import type { Category } from '../types';
@@ -127,8 +128,9 @@ export default function Bundles() {
     return (
       <div className="page-enter page-wrap flex items-center justify-center">
         <div className="text-center">
-          <Loader2 size={30} color="var(--accent)" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 10px' }} />
-          <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+          <div className="flex justify-center mb-2.5">
+            <M3CircularProgress size={40} showTrack label="Loading bundles" />
+          </div>
           <p className="font-mono text-xs" style={{ color: 'var(--text-mute)' }}>
             Loading bundles…
           </p>
@@ -330,11 +332,10 @@ export default function Bundles() {
                         style={{ width: '100%', opacity: isPurchasing ? 0.7 : 1 }}
                       >
                         {isPurchasing ? (
-                          <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Purchasing…</>
+                          <><M3CircularProgress size={15} color="currentColor" label="Purchasing" /> Purchasing…</>
                         ) : (
                           <><Zap size={15} /> Buy bundle · ৳{Number(bundle.price).toLocaleString()}</>
                         )}
-                        <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
                       </button>
                     ) : (
                       <Link to="/login" className="btn-primary" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', width: '100%' }}>
